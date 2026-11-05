@@ -4,6 +4,12 @@ All notable changes to Smart Transcode, newest first. Entries are a high-level o
 
 Website, downloads and documentation: https://smart-transcode.aarondyck.ca
 
+## 1.02 - 2026-11-04
+
+- Savings Explorer: the Original and Current sizes now stay the same whichever of the Video conversion and Audio conversion checkboxes are ticked. Only Space Saved changes with the selection, and the saved-space figures in the charts follow it too.
+- Added a community Leaderboard. The Savings Explorer has a new Export for Leaderboard button that makes a code with your root folder's savings, which you can submit anonymously on the Smart Transcode website. Nothing is sent automatically, and the code contains no folder or file names.
+- The website now has a Leaderboard page, sortable by space saved or percentage saved, with a detail view for each entry. It also has new documentation.
+
 ## 1.01 - 2026-11-03
 
 - Security improvements throughout the application.
