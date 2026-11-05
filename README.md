@@ -9,6 +9,7 @@ original.
 - Website, downloads and documentation: **https://smart-transcode.aarondyck.ca**
 - Install: https://smart-transcode.aarondyck.ca/install
 - Docker image: `aarondyck/smart-transcode`
+- What changed in each release: [CHANGELOG.md](CHANGELOG.md)
 
 ## Report a problem or ask for something
 
