@@ -4,13 +4,92 @@ Smart Transcode converts a video and audio library to efficient codecs from a we
 AMD) or CPU. It runs as a Linux service or in Docker / Podman, and every result is verified before it replaces the
 original.
 
-**This repository is for support only. It contains no source code.** Smart Transcode is not open source.
+**This repository is for support and downloads. It contains no source code.** Smart Transcode is not open source.
 
-- Website, downloads and documentation: **https://smart-transcode.aarondyck.ca**
-- Install: https://smart-transcode.aarondyck.ca/install
-- Docker image: `aarondyck/smart-transcode`
-- What changed in each release: [CHANGELOG.md](CHANGELOG.md)
-- Author's blog: https://blog.aarondyck.ca
+**[Website](https://smart-transcode.aarondyck.ca)** · **[Install](https://smart-transcode.aarondyck.ca/install)** ·
+**[Documentation](https://smart-transcode.aarondyck.ca/docs/)** · **[Releases](../../releases)** ·
+**[Changelog](CHANGELOG.md)** · **[Discussions](../../discussions)**
+
+![The Video tab: a folder tree showing which files are ready to convert](https://smart-transcode.aarondyck.ca/img/video-tree.png)
+
+## What it does
+
+### Video
+
+- **GPU first:** NVIDIA NVENC, Intel Quick Sync / VA-API or AMD VA-API, with CPU (libx265) as a fallback. Several
+  files can run at once.
+- **Converts what is worth converting:** resolution-aware bitrate thresholds skip files that are already efficient,
+  and HEVC, AV1 and VP9 files are left alone.
+- **Your choice of codec:** HEVC (H.265) by default, or H.264 or AV1.
+- **Built for large libraries:** a folder tree with tick boxes and filters.
+
+### Audio
+
+- Converts audio tracks without touching the video, to any codec your ffmpeg can encode (AAC, AC-3, E-AC-3, Opus,
+  FLAC and more).
+- Selects tracks by language, track number or name, and saves your settings as presets.
+- Normalizes loudness to a target you choose.
+- Can keep a backup of each original for a number of days (off by default).
+
+### Queue, history and automation
+
+- Pause, resume, stop or add files to a running queue. A paused queue stays paused across a restart.
+- History records each file's size before and after, the encoder, the time taken and why a file was skipped or failed.
+- The Savings Explorer totals the space saved, and you can submit it anonymously to the
+  [Leaderboard](https://smart-transcode.aarondyck.ca/leaderboard) if you wish.
+- Automation can watch folders and queue new files using named conversion profiles.
+
+### Sonarr and Radarr (optional)
+
+- Asks them to rescan a file after it is replaced.
+- Leaves files alone while they are being downloaded or imported.
+- Filters by library, monitored state and tag, and can limit height to what the quality profile allows.
+
+### Safety and access
+
+- Each result is checked (duration, streams, codecs) before it replaces the original.
+- A result that is larger is thrown away, and a file that changed during conversion is not overwritten.
+- Optional login with multiple users, separate permissions and trusted networks.
+
+**Converted video replaces the original and no copy is kept.** Try one file first, and keep your own backup of
+anything you cannot replace.
+
+## Screenshots
+
+![The Queue tab with conversions running](https://smart-transcode.aarondyck.ca/img/queue-running.png)
+
+![The Audio tab](https://smart-transcode.aarondyck.ca/img/audio-tab.png)
+
+![The Savings Explorer](https://smart-transcode.aarondyck.ca/img/savings-folder.png)
+
+## Requirements
+
+| | Linux service | Docker / Podman |
+| --- | --- | --- |
+| System | Linux with systemd | Linux x86-64 (`linux/amd64`) |
+| Software | Python 3.9 or newer, ffmpeg | Docker Engine with Compose, or Podman 4.4 or newer |
+| GPU (optional) | ffmpeg with your GPU's encoder | GPU driver (NVIDIA also needs the NVIDIA Container Toolkit) |
+
+## Install
+
+**Docker or Podman** (recommended if you are unsure): the image is `aarondyck/smart-transcode`. Follow the
+[Docker guide](https://smart-transcode.aarondyck.ca/docs/docker) or
+[Podman guide](https://smart-transcode.aarondyck.ca/docs/podman).
+
+**Linux service:**
+
+```bash
+wget https://smart-transcode.aarondyck.ca/downloads/smart-transcode-latest.tar.gz
+tar xzf smart-transcode-latest.tar.gz
+cd smart-transcode
+sudo ./install.sh
+```
+
+**Unraid:** a Community Apps template has been approved. Once it is listed, search for `smart-transcode` in the Apps tab.
+
+Then open `http://your-server:8080` and follow
+[Getting started](https://smart-transcode.aarondyck.ca/docs/getting-started). A new install has no login, so turn on
+authentication before others can reach it.
 
 ## Questions and ideas
 
