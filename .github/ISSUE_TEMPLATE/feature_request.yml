@@ -1,6 +1,7 @@
 name: Question or feature request
 description: Ask how something works, or suggest an improvement.
 labels: ["enhancement"]
+assignees: ["aarondyck"]
 body:
   - type: textarea
     id: what
