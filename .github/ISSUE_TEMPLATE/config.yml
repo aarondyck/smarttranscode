@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Questions and ideas
+    url: https://github.com/aarondyck/smarttranscode/discussions
+    about: Ask how something works, or talk over an idea.
   - name: Documentation and troubleshooting
     url: https://smart-transcode.aarondyck.ca/docs/troubleshooting/
     about: Step-by-step fixes for Linux service, Docker and Podman installs.

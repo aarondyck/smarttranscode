@@ -12,7 +12,11 @@ original.
 - What changed in each release: [CHANGELOG.md](CHANGELOG.md)
 - Author's blog: https://blog.aarondyck.ca
 
-## Report a problem or ask for something
+## Questions and ideas
+
+Ask how something works, or talk over an idea, in [Discussions](https://github.com/aarondyck/smarttranscode/discussions).
+
+## Report a problem or request a feature
 
 [Open an issue](../../issues/new/choose) and pick the form that fits.
 

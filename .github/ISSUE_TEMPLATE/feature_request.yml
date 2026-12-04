@@ -1,5 +1,5 @@
-name: Question or feature request
-description: Ask how something works, or suggest an improvement.
+name: Feature request
+description: Suggest an improvement.
 labels: ["enhancement"]
 assignees: ["aarondyck"]
 body:
