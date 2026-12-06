@@ -4,6 +4,20 @@ All notable changes to Smart Transcode, newest first. Entries are a high-level o
 
 Website, downloads and documentation: https://smart-transcode.aarondyck.ca
 
+## 1.05 - 2026-12-06
+
+- Sign in with Plex: sign in with your Plex account and pick a server from the list. The app checks each of the server's addresses from this machine and prefers the ones it can reach, including plex.direct addresses. Test connection also checks whether the server's address resolves from this machine.
+- Fixed a failed conversion when Intel Quick Sync (QSV) hardware decoding was on and the encode fell back to software (issue #2).
+- The Docker image checks its bundled GPU drivers when it is built.
+- Settings > Integrations is split into sub-tabs: Global, Sonarr, Radarr, Media Servers and Notifications.
+- Sonarr and Radarr each have their own settings: address, API key, path mappings, webhook, wait times, target height from the quality profile, tags and more. Create webhook asks before it replaces an existing webhook.
+- Global holds the webhook address only. If none is saved, the address is recovered automatically from the Sonarr or Radarr webhook when you upgrade.
+- Each Sonarr and Radarr card can be collapsed to its Use checkbox.
+- The conversion window moved to Settings > General. Hard-linked files and skipping busy files moved to Settings > Security.
+- Root folders have an Integration setting (automatic from the folder type, Sonarr, Radarr or none) in the root folder dialog and the Add Root dialog. After an upgrade, existing root folders keep their current behaviour until the first Sonarr or Radarr refresh settles who owns them.
+- A path mapping check warns, and can be dismissed, when an app's folders do not match your root folders.
+- Media server cards: refresh errors are shown against the address they belong to, and each card has one status area.
+
 ## 1.04 - 2026-12-04
 
 - Audio conversion can write ReplayGain tags instead of re-encoding. The file is copied unchanged and gets ReplayGain track gain and peak tags, measured from its first selected track. It is available in Advanced mode and can be saved in profiles and presets.
