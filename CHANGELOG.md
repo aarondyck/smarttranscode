@@ -4,6 +4,33 @@ All notable changes to Smart Transcode, newest first. Entries are a high-level o
 
 Website, downloads and documentation: https://smart-transcode.aarondyck.ca
 
+## 1.06 - 2026-12-08
+
+- Upgrade note: re-create the Sonarr and Radarr webhooks. A webhook now logs in with a username and password instead of carrying its secret in the address. Webhooks made by 1.05 are refused, so their events stop until you press Create webhook on the Sonarr or Radarr tab. Each app shows a banner until its webhook is re-created. The old secrets are replaced once, when 1.06 first starts.
+- Upgrade note: allowed host names are open by default. With no names listed, the page opens at any host name. To limit it, list your names under Settings > Security, or in SMART_TRANSCODE_ALLOWED_HOSTS.
+- Upgrade note: GPU encoding now covers every frame size a device can take, not only 1080p. AMD VA-API uses the GPU by default, for each size whose self-test passes. To keep AMD on the CPU, turn off "Use the GPU when the self-test passes" in the GPU encoding section of Settings > Video.
+- Upgrade note: earlier versions could add extra columns to 720-wide videos converted with AMD GPUs on installs outside Docker, and the original file was replaced. 1.06 fixes this. If you converted 720-wide video with an AMD GPU before 1.06 on such an install, check those files for extra columns, such as a strip along the right edge.
+- Upgrade note: Intel Quick Sync is on by default, and the maintainer has not tested it on Intel hardware. After three failed output checks its encoder turns off, files stay on the CPU, and Settings > Video shows a warning that asks for a support ticket. Reports from Intel systems are welcome, working or not: attach the support report (Settings > Debug > Copy support report) and the History details of a file that failed.
+- Upgrade note: a root folder from 1.04 or earlier, with no Sonarr or Radarr set up when you upgraded, now follows its type. Folders that 1.05 stored as None stay None; set each one's Integration by hand once you add an app.
+- Upgrade note: the Docker image pins its ffmpeg package version, so rebuilding the image does not move to a newer ffmpeg by itself.
+- WebVTT subtitles in Matroska files, which ffmpeg cannot read and which made the whole conversion fail, are converted to SRT by default. Settings > Video, and each Automation or conversion profile, can keep an exact copy instead, copied with mkvmerge when it is installed. A file with a subtitle track in another format ffmpeg cannot read is skipped and left untouched, with the status "Skipped (unreadable subtitles)".
+- Audio tracks that Matroska cannot hold, such as ADPCM from an AVI, are written as lossless PCM in video conversions, and History notes each one.
+- Embedded cover art is kept in video conversions and checked with the other tracks.
+- .m2ts (Blu-ray and AVCHD), .mpg and .mpeg files are scanned and converted to MKV, like .ts. Files inside a BDMV folder are never listed or converted.
+- Linux installer: installs mkvtoolnix (mkvmerge) when the distribution provides it, for exact WebVTT copies. On RHEL, Rocky and Alma 9 it is not in the base repositories or EPEL, so the install continues without it. The installer also checks the audio table, sets up prerequisites without prompting when run unattended, and no longer suggests a host name by default.
+- Third-party licence notices: the Docker image carries the licence notices and licence texts of the software it includes, with the exact Debian package versions, and the website's legal page lists them.
+- Lidarr is a third app for music, with its own tab under Settings > Integrations. It is off by default. Root folders have a Music type, and a track is skipped when Lidarr's quality profile for its artist does not allow the new quality. Lidarr's names for a converted track are MP3 at every constant-bitrate tier from 8 to 320 kbps, AAC at 192, 256 or 320 kbps or AAC-VBR, and FLAC, 24-bit FLAC or ALAC.
+- GPU encoding at every frame size the device takes, for Intel Quick Sync, AMD VA-API and NVIDIA NVENC. Each size class (exact, rows padded, columns padded, both) has its own self-test, and every GPU output is checked for its width, height and clean edges before it can replace the source. A check that fails is converted again on the CPU, and History says why.
+- Sizes the GPU cannot take go to the CPU, and History says why: too small or too large for the device, odd sizes that cannot be padded exactly, a source codec the device cannot decode, and 10-bit HEVC or AV1 on AMD and Intel (the GPU path writes 8-bit).
+- AMD VA-API pads frames whose sides are not a multiple of its block size by mirroring the edge, and writes the picture window back. Each device's self-test and output check are recorded in the support report.
+- Encoding device: a job whose device was never chosen used the CPU without saying so, while Settings showed the first GPU. Settings saves the GPU it shows when it first opens, and a job with no device chosen uses the saved device, or else the first one listed. With no usable GPU a job stays on the CPU and nothing is saved, so a GPU that appears later is used. An explicit CPU choice is kept. History shows the choice for each file of such a job.
+- Starting or resuming a queue by hand while the conversion window is closed now asks first, with Start anyway, Wait for the window (the queue waits paused until the window opens) and Cancel choices.
+- Video tab status filter: Failed and Skipped (other) are choices of their own. Failed and other skipped files were counted as Already optimized before, and their badges now show the real status.
+- Symbolic links: if a container change would leave a link pointing at a name that no longer exists, the link is re-pointed to the converted file.
+- Sonarr and Radarr: the path check suggests the mapping that would make a mismatched folder line up. When several fit equally, up to three are offered as choices. The tagging preview lets you choose the root folder.
+- Security: security headers added and further audit fixes.
+- Unraid: a template for the Docker image, with an Unraid install tab and a documentation page for its settings, GPU setup (NVIDIA, Intel and AMD), first run and updating.
+
 ## 1.05 - 2026-12-06
 
 - Sign in with Plex: sign in with your Plex account and pick a server from the list. The app checks each of the server's addresses from this machine and prefers the ones it can reach, including plex.direct addresses. Test connection also checks whether the server's address resolves from this machine.
