@@ -4,6 +4,71 @@ All notable changes to Smart Transcode, newest first. Entries are a high-level o
 
 Website, downloads and documentation: https://smart-transcode.aarondyck.ca
 
+## 1.07 - 2026-12-09
+
+### New features
+
+- Try again: a file whose result was failed or skipped can be cleared and converted again. The Video tab has a Try again button for each file, one for the ticked files and one for every failed and skipped file in the current filter. A confirmation says how many files will be cleared, and nothing is queued by the reset itself. The old results move to History > Cleared. Files missing from disk are left alone and reported, and a file a scan or queue is using is reported as busy. Nothing is reset while a scan runs. The Audio tab works the same way, and a file with a failed or skipped audio result cannot be queued until it is cleared.
+- Settings > Automation > After a reset chooses what happens to a cleared file: it is queued at the next automation run (the default), or it is left for you to queue.
+- Interlaced video is always deinterlaced when it is converted, for HEVC, H.264 and AV1 and on every route, CPU or GPU. The output is progressive. Settings > Video > Interlaced video chooses the frame rate: same frame rate (the default, one frame for each frame) or double frame rate (one frame for each field, smoother motion and a bigger file). The picture is sampled, so a file whose label is wrong is still handled. History has an Interlacing line for each file.
+- Also convert interlaced HEVC (Settings > Video, off by default): an HEVC file that is interlaced is converted to progressive video, and a progressive one is skipped. Files labelled interlaced are queued at once; the rest are checked in the background, one at a time, only while nothing else is running.
+- Subtitle tracks are recorded for each file. The Video tab shows a badge for each file's subtitles, and a click shows every track. A filter narrows the list by subtitle language, by format, or to files with an unreadable track. Before ticked files are converted, the confirmation lists what will be kept, dropped or skipped. Sidecar .srt files beside a video are listed separately. Files scanned before 1.07 are filled in quietly in the background while nothing is scanning or converting.
+- Subtitle drop (Settings > Video, and each conversion profile): off by default. Keep only the chosen subtitle languages drops the tracks in other languages. Drop all subtitle tracks removes every track except forced ones. Untagged and forced tracks are always kept when languages are chosen. A file that would lose all its subtitles keeps them all. Sidecar .srt files are never deleted.
+- Media servers: choose the libraries each Plex, Jellyfin or Emby server refreshes. All libraries are refreshed by default, and a library added later on the server is included. A file outside the chosen libraries is not sent to that server.
+- GPU: each AMD VA-API and Intel Quick Sync device shows a vainfo check in Settings > Video and in the support report. It lists the driver and the codecs the device reports. The check runs in the background, a few seconds after startup and then every five minutes, and the result shows how old it is. A failed check only shows a label; the GPU profile stays available and the self-test still decides.
+- API: a request that names a codec or QP keeps those values for its own files. The response lists the codec, QP and source (request, profile or Settings) for each file, and a file the Video tab would not offer is refused and listed with its reason.
+
+### Enhancements
+
+- Starting or resuming a queue by hand while the conversion window is closed asks first. The window text now says: Automatic queues run only inside this window. A queue you start by hand outside it asks first; Start anyway runs it until the window closes.
+- Plex sign-in is shown only while you add a Plex server. A saved Plex server whose test is refused shows a Sign in again button.
+- Path mapping suggestions stay on screen while several are added. Each added one is marked, a failed one shows its error, and the others remain available. This applies to the media server cards and to Sonarr, Radarr and Lidarr.
+- GPU fallbacks are visible: a file sent to the CPU although a GPU is selected logs a warning with the reason, and Settings > Video shows the count for each route since the service started. Turning GPU encoding off in Settings is a choice and is not counted.
+- Startup cleanup of leftover conversion files is safer. A leftover temporary file is deleted only when its original is proven intact, and recovered when the original is missing. A file on a share that is not mounted is left alone. The results are shown in Settings > Debug.
+- Sonarr and Radarr: when tagging is on, the failed tag is removed once an item has no failed file left, and an item whose only remaining result is already efficient gets that tag.
+- Savings Explorer loads the details for more than 500 folders in batches, one after another.
+- Stuck-request reports in Settings > Debug say when a request has finished, instead of still running.
+- Webhook setup times out with a clear message when the app does not answer.
+
+### Bug fixes
+
+- A .ts recording with a gap in its timestamps (a paused or joined recording) showed 0% progress for the whole CPU encode. Progress now counts the content, and the interlacing check samples the content too.
+- A skipped file can run again when the profile you choose allows it. A file set to convert regardless of savings (in its profile, or in Settings for files without one) is no longer held back from the Video tab, the batch start API or the worker. Files whose settings do not allow it stay out, as before.
+- A converted file that was replaced by a file of a different size is due again, so automation and the queue treat it as new. A failed or skipped file whose size changed is due again too.
+- A container change whose new name is being converted from another file at that moment is skipped as "name already exists", not shown as failed. This applies to video and audio.
+- A GPU that resets or loses its context during a conversion no longer fails the file. The file is converted again on the CPU, and the device is not used on the GPU again until a fresh self-test passes or you press Reset. Settings > Video shows the resets, and the support report has a GPU RESET line for each device.
+- ReplayGain on an audio conversion of a Matroska file with a WebVTT subtitle track failed, because ffmpeg could not copy that track. ReplayGain now handles subtitles the way a conversion does.
+- After a crash during the replacement of an audio file (container change), startup recovery no longer leaves a duplicate. Each step of the replacement was tested with a simulated crash.
+- A log line for a CPU crop of an odd-sized picture is labelled EVEN SIDES at INFO level, instead of GREEN-BAR PREVENTION.
+- A false scan start error is no longer written to the log.
+- On a machine with no Intel GPU, Settings and the support report no longer show a Quick Sync (Intel) route with AMD driver text. A saved Quick Sync choice no longer tries an Intel device that is not there: the file goes to the CPU, the reason is recorded, and the app says that no Intel GPU was found and lists the GPUs it did find.
+
+### Known issues
+
+- Try again has not yet been run on a real install, and the Sonarr, Radarr and Lidarr tag removal has not yet been tested against the real apps. If a tag is not removed when you expect it, tell us on the support page with the app and its version.
+- Interlaced video is tested on NVIDIA NVENC only. The AMD VA-API, Intel Quick Sync and AMF routes use the same software deinterlacing, but their command lines are checked by tests and have not been run on those GPUs in this release.
+- Telecined film (3:2 pulldown, common on old DVDs of films) is deinterlaced on every frame, which softens the clean frames too. Inverse telecine is not done yet.
+- Double frame rate makes files bigger, and some may then be larger than the original and skipped.
+- The background check for Also convert interlaced HEVC runs only while nothing else is running, so a large library can take a long time to finish.
+- The subtitle database is filled in quietly for existing libraries, and that can take a long time on a large library. Subtitle drop has not yet been run on a real library.
+- The vainfo check has been tested with a stand-in vainfo, not yet on real AMD or Intel hardware in this release.
+- GPU reset detection reads the error messages that the AMD driver prints. The messages for Intel Quick Sync and NVIDIA have not been reproduced on hardware, so a reset there may not be recognised.
+- If the app stops during a conversion and the original was then moved or renamed, startup recovery treats the original as missing and may leave a duplicate next to the moved file. No data is lost.
+- Audio loudness normalization and ReplayGain have not been checked on a set of real files covering every channel layout.
+- Intel Quick Sync is untested by the maintainer, and its GPU route is on by default. If its output checks fail three times, its encoder turns off and Settings > Video shows a warning. Reports from Intel systems are welcome, working or not: attach the support report (Settings > Debug > Copy support report) and the History details of a file that failed.
+- Some frame sizes use the CPU on Intel, AMD and AMF: a size the GPU cannot take goes to the CPU (libx265) even when a GPU profile is selected. The reason is recorded on the file in History.
+- Choosing one of several NVIDIA or Intel GPUs is untested on real hardware.
+- GPU drivers come with the image. A GPU that needs a newer driver needs a newer image.
+- Plex, Jellyfin and Emby are not yet tested against real servers of those kinds. The library list was checked against one Jellyfin server; which libraries are refreshed was checked with test doubles, not on a live server.
+- The webhook login is tested against the apps' API definitions and test doubles only. If Create webhook reports success but no events arrive, tell us the app and its version on the support page.
+- The Unraid template and its documentation page have not yet been run on an Unraid server by the author.
+- The installer may print "Could not reach the Audio API on port 3399" even though Smart Transcode is working. If the app opens and converts as usual, you can ignore the message.
+- Recovery after a real interrupted conversion is not yet tested on a real library. The recovery checks used a stand-in file in place of a real interrupted encode.
+- Stopping the app during the final replace step of a conversion is not yet tested. The test suite has no way to stop it at that exact point.
+- Refreshing Jellyfin, Plex or Emby after a conversion is not yet tested on real servers. Which libraries are refreshed was checked with test doubles.
+- Intel and Unraid hardware is not yet tested. The Intel Quick Sync route and the Unraid template have not been run on that hardware for this release.
+- Conversions in the bare-metal (non-Docker) app on a real library are not yet tested. Only read-only checks were run on the bare-metal app; the conversion tests ran in Docker on a test library.
+
 ## 1.06 - 2026-12-08
 
 ### New features
