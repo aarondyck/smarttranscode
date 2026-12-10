@@ -4,6 +4,112 @@ All notable changes to Smart Transcode, newest first. Entries are a high-level o
 
 Website, downloads and documentation: https://smart-transcode.aarondyck.ca
 
+## 1.08 - 2026-12-10
+
+### New features
+
+- Filter bar: Video, Audio and History show only the filters in use, each with an x to remove it. The Filter button lists every filter on the tab, and Clear all resets them.
+- Compact folders (Settings > General > Appearance, on by default): flat folder and file rows with thin lines, so more fits on screen. The choice is kept in each browser.
+- Light and Dark: the page follows the device by default. Settings > General > Appearance sets Light or Dark for one browser.
+- Skins: a skin changes colours, fonts and spacing. Copy a skin folder into the data folder (Docker: /config/skins) or upload a zip in Settings. Two samples ship with the app. Add ?skin=none to the address to open the page without a skin.
+- Queue details: click a row on the Queue tab for the file's full paths and its last log lines.
+- Queue columns: Queue > Columns chooses which columns show and their order. The default is Folder, File, Progress, Status and Time.
+- Scan Status (Settings > General): every background scan and job, with its last and next run, how long it took, a Run now button, and the results of its last 20 runs.
+- Submit to Leaderboard: Export in the Savings Explorer is now Submit to Leaderboard. It shows exactly what would be sent and sends only after you press Yes. Automatic updates every 72 hours are optional, and they send only when the savings changed.
+- Setup wizard: a fresh install opens a short wizard for sign-in, root folders, a quality choice and integrations. Skip it at any time, and run it again from Settings > General. An upgrade never shows it.
+- Components (Settings > General): optional helper tools, with their status and install help. The first is MKVToolNix (mkvmerge), which copies WebVTT subtitles exactly. The app never installs packages itself.
+- Home Assistant notifications: a webhook trigger, or the REST API with a long-lived access token. Each message fires an event named smart_transcode.
+- Sidecar subtitles: .srt files beside a video (such as Movie.en.srt or Movie.en.forced.srt) are merged into the converted file as subtitle tracks. A conversion profile can turn this off.
+- Unnamed tracks: before files are queued, each subtitle or audio track with no name or language can be marked Keep, Drop or Undecided (kept), with a language, and the choice can be saved for the folder. Saved rules are listed in Settings > Video.
+- New output codecs: VP9, and AV1 marked experimental. Profiles can also convert VP9 files, which stay skipped as efficient unless a profile turns this on.
+- GPU device check: each VA-API and Quick Sync device is opened once with ffmpeg. Settings > Video and the support report show whether it opened, and what to try if it did not.
+- Optional GPU driver packages: in Docker, SMART_TRANSCODE_EXTRA_PACKAGES installs the listed Debian driver packages when the container starts. Nothing is installed unless it is set.
+- Try again for a folder: the folder menu on the Video tab offers Try again for failed, skipped or both results under that folder, after the same confirmation. Nothing is queued.
+- Undo for Try again: for about a minute after a reset, Undo puts back the results it cleared, exactly as they were. Undo is refused for files that were queued, changed or converted since, and the message says how many.
+
+### Enhancements
+
+- Upgrade note: the name search matches the file name only. Tick Include path to match the folders below the root folder; the root folder names never match.
+- Upgrade note: sidecar .srt merging is on by default, and a sidecar is deleted only after the converted file is checked. Turn it off in a profile if you keep your sidecars.
+- Upgrade note: an unknown target codec in the API or a profile is refused instead of being read as HEVC. Names are hevc, h264, av1, vp9 and h266, and the older names still work.
+- Upgrade note: the Leaderboard refuses a folder whose files or space went down unless you confirm a reset. The app asks first.
+- Leaderboard entries are verified: a new or jumping entry is listed as Unverified, without a rank, until a second reading 72 hours later agrees. Each entry shows a short history and a 30-day trend.
+- Leaderboard: each install gets a token with its first accepted submission, so only that app can update or remove its entry. Copy code remains for an installation without internet and no longer offers removal codes.
+- Try again: the confirmation shows the counts by reason and what is left alone, and the button names the number of results. The behaviour is unchanged.
+- Queue: the table no longer scrolls sideways. Long names are cut short, with the full path in the tooltip.
+- Path mapping suggestions are complete proposals: one click adds the whole set, and the list stays open until you press Done.
+- When tagging is switched on in Sonarr, Radarr or Lidarr, the app asks Tag existing items now?, which opens the existing preview.
+- Allowed host names are checked when you press Add. A name that is not valid is not listed, and the message says why.
+- Settings > Security no longer shows the Locked out? steps. The Passwords page still has them.
+- Tabs look the same: surfaces that do the same job use the same colours on every tab, and the loading cover matches the panel.
+- The last and next scan times of each root folder moved from the Root Folders table to Scan Status.
+- The installer waits up to about a minute for the app to start, and a proxy setting no longer hides a running app.
+
+### Bug fixes
+
+- An invalid allowed host name was listed when added and refused only on Save. It is now refused when added.
+- The name search matched words in the root folder names. It no longer does.
+- A followed symlink and its target, both in the library, were listed and counted twice. The target is converted and replaced, and the link is kept.
+- A skipped file whose profile converts regardless of savings can be ticked and run again. Its original skip reason is still shown.
+- A green-bar warning written for some H.264 1080p files was a false alarm. It is no longer written.
+- The Savings Explorer header keeps its buttons on one line at 1920 by 1080, so the page no longer scrolls there.
+- A root folder removed from the app is no longer sent to the Leaderboard, and its automatic updates stop. Its entry stays on the Leaderboard.
+- The installer printed "Could not reach the Audio API on port 3399" even when the app was working, because a proxy setting answered for 127.0.0.1. The installer now bypasses proxies.
+- Tabs used different transparency for the same surface, and some tokens were used but never defined. They now match.
+- The Integrations primary button used white text on mint, which was hard to read. It now uses dark text.
+- VP9 files are skipped on a manual start too when Convert VP9 files too is off, as the scan marks them. Before, a manual start converted them.
+- Phone videos with rotation metadata were planned and checked at their stored size, so the AMD GPU output check failed on them and counted toward the GPU failure limit. They are now planned and checked at their displayed size, and a size-check mismatch on such a file no longer counts as a GPU failure. History shows the displayed size, with the stored size in the details.
+- A loudness-normalized file is no longer replaced when its result misses the target by more than 1 LU. The original is kept, and the job says Loudness target missed, with the measured and wanted level.
+- Very peaky material is converted and marked "Reached the loudest level the peak limit allows" when the peak limit stops it short of the target.
+- Loudness normalization keeps the 5.1 channel layout, and the result is checked. Before, multichannel output lost its layout, including AAC output without loudness normalization. A 5.1(side) file is remapped to 5.1.
+- A short clip whose audio ran longer than its picture failed the GPU output check and counted toward the GPU failure limit. The check now samples inside the video's own length, and a clip too short to check is skipped, not failed.
+- A loudness-normalized file whose true peak goes more than 0.5 dB over the peak limit is refused. The original stays, and the job says Peak limit exceeded with the measured peak. Before, such a file was replaced.
+- Audio-only files, and files whose only picture is cover art, are refused by the video queue with the reason No video stream. They end as skipped, not failed after three crashes.
+
+### Known issues
+
+- AV1 and VP9 on a GPU are untested: no hardware with AV1 or VP9 encoders was available. The VA-API and Quick Sync paths have not run on a real GPU, and their quality settings are not compared with HEVC. Software AV1 and VP9 were tested on short clips only, and they are much slower than HEVC on real libraries. On the AMD test host, AV1 fell back to the CPU, and the reason was logged.
+- Quick Sync is on by default and the maintainer has not tested it on Intel hardware. Its device check has not been seen on Intel either. After three failed output checks its encoder turns off, and Settings > Video shows a warning. Reports from Intel systems are welcome, working or not: attach the support report and the History details of a failed file.
+- The Intel driver from SMART_TRANSCODE_EXTRA_PACKAGES has not run on Intel hardware, so whether it loads is unknown. It needs network access at start, and a read-only container root is not supported.
+- Home Assistant is tested against a local test server only, not a real Home Assistant. A reverse-proxy path prefix is not tested, and redirects are refused.
+- Plex, Jellyfin and Emby are not tested against real servers in this release. Library choices were checked with test doubles, and Jellyfin only through the test server. The media-server refresh was left off on the desktop01 test apps, so it was not exercised there. That is test setup, not product behaviour.
+- The Unraid template, its documentation, and the Unraid paths for skins and components have not been run on an Unraid server.
+- Safari, Firefox and screen readers are not tested. The light colours are checked by automated contrast tests only, and not on a phone.
+- Queue log lines are kept in memory: the last 200 lines for each of up to 500 files. A restart clears them. For audio, the output path shows the source name, because the container is chosen when the file starts.
+- With every queue column chosen on a phone, the text is cut short. Phones now show Folder and Time by default.
+- Scan Status: a Run now on a folder scan was tested on desktop01 with copies of real files, but not while a conversion was running. Sonarr, Radarr and Lidarr tagging and webhook scans are listed, but their runs are not yet recorded.
+- Skins: a user without the Settings permission was not tested, and the Docker /config/skins folder has not been tested in a real container. The shipped compact example skin cannot be uploaded as it is, because its skin.json has no id; the upload is refused with a message. Upload, listing and deletion of a skin with an id worked on desktop01. The page with ?skin=none was not checked visually.
+- Sidecar merge and unnamed subtitle rules were tested on desktop01 with copies of real files and generated subtitles, not on a real library. Name search was tested with generated files only. A sidecar in a language the subtitle drop removes stays beside the video.
+- A folder rule saved from the queue review also applies to the file being queued; there is no one-off choice. Audio unnamed tracks are tested with generated files only.
+- Lossy audio encoders (AAC, Opus, AC-3) can push the true peak above the peak limit on some very peaky material, even after loudness normalization. Such files keep the original and show Peak limit exceeded.
+- A true peak of +4.8 dBTP was seen once in testing and not reproduced; the check now refuses it.
+- The Loudness target missed path has not been run on real files: no input that misses the target without the peak limit was found.
+- The GPU output check can report a false failure on very grainy video. Its bottom-rows check reads film grain as damage, so the file counts toward the GPU failure limit and is converted on the CPU. Seen once in desktop01 testing; not fixed in 1.08.
+- A cover-art-only MP3 sent to the video queue is refused with an error (HTTP 400) instead of being listed as skipped with No video stream. The whole request is refused, so no other file in it is queued either. Video files without a video stream are skipped as described.
+- The symlink fix was tested on desktop01 with a copied file and a relative link, and with unit tests and fixtures. It was not run through a real Sonarr or Radarr library.
+- Leaderboard limits: the checks make faking a result slower and easier to see, but they cannot stop it. The signing key is in the app's source, so a script can sign codes. The limits are design choices, not measured on real libraries, and entries from before 1.08 start Unverified.
+- Leaderboard entries can be updated or removed in the app only while the root folder is still in the app. Turning automatic updates off keeps the entry.
+- The setup wizard's root folder step is tested in the backend only, and its quality choice changes only the Default Conversion Profile.
+- Components: the Docker image does not include mkvmerge. Put a static copy in /config/components/bin to use it. Not tested in a container.
+- The installer's Audio API fix was tested on desktop01 for an upgrade from 1.07, but not on a clean install, and the proxy case was not run.
+- Light and Dark: the dark look was compared by computed style and contrast checks, not by screenshot comparison.
+- The AMD device check passed on desktop01 for both devices. The wording for Intel and NVIDIA device failures has not been seen on hardware.
+- Opt-in driver packages: whether an installed driver works through the bundled libva is not proven, and a container that is recreated downloads the packages again.
+- Interlaced video is tested on NVIDIA NVENC only. The AMD, Intel and AMF routes use the same software deinterlacing, and their command lines are checked by tests only.
+- The interlace picture check can report sharp, fast-moving synthetic test patterns as interlaced, so they are deinterlaced. Real video is expected to be fine; no real file was used for this check.
+- Telecined film is deinterlaced on every frame, which softens clean frames too. Double frame rate makes files bigger, and some may then be skipped.
+- Subtitle tracks are filled in quietly for existing libraries, which can take a long time. Subtitle drop was tested on desktop01 with a copy of a real file, not on a real library.
+- Try again and Sonarr, Radarr and Lidarr tag removal have not been proven on a real install, and the webhook login has not been tested against each real app.
+- GPU reset detection reads the error text of the AMD driver. The text for Intel and NVIDIA has not been seen on hardware.
+- Some frame sizes use the CPU on Intel, AMD and AMF, and the reason is recorded in History. Choosing one of several NVIDIA or Intel GPUs is untested on real hardware.
+- If the app stops during a conversion and the original was moved, startup recovery may leave a duplicate beside the moved file. No data is lost. Stopping during the final replace step is not tested.
+- Conversions in the bare-metal (non-Docker) app on a real library are not tested.
+- Undo for Try again works only until the app restarts: its saved results are kept in memory. It does not restore Sonarr, Radarr or Lidarr tags that a reset removed.
+- Very peaky material may stop short of the loudness target. Such files are converted and marked "Reached the loudest level the peak limit allows".
+- Loudness normalization on real files: before this fix, the desktop01 outputs landed 3 to 6 LU off the -16 LUFS target and were still reported as successful, and a 5.1 output lost its layout. The fix is verified on generated clips only until the desktop01 rerun on real files.
+- The Leaderboard's rate limit is kept in memory, so a restart of the Leaderboard service resets the per-address and global counts.
+- The fixes for the short-clip GPU check, the peak limit and the audio-only refusal were made after the last desktop01 rerun and have not been run on the AMD test host yet. The Loudness target missed path has not been triggered on real files.
+
 ## 1.07 - 2026-12-09
 
 ### New features
