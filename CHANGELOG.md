@@ -4,6 +4,50 @@ All notable changes to Smart Transcode, newest first. Entries are a high-level o
 
 Website, downloads and documentation: https://smart-transcode.aarondyck.ca
 
+## 1.09 - 2026-12-14
+
+### New features
+
+- Clustering (experimental, off by default): several installs can share one library, settings, history and job queue. It runs only when the environment variable SMART_TRANSCODE_CLUSTER is set to 1. The page is in the documentation under Clustering.
+- Cluster ownership: the settings owner can hand ownership to another node and then leave the cluster. If the owner is lost, a member can be promoted to owner by hand. The owner can remove a node by force.
+- Cluster notices (leave, join and remove) are retried until the other node receives them.
+
+### Enhancements
+
+- Optional cluster packages: cryptography and noiseprotocol are installed from backend/requirements-cluster.txt. The installer, upgrade and restore print a warning if they fail, and the install continues. The Docker image installs both files. The Nodes tab says "Clustering needs the cluster packages; see the log" when clustering is on and the packages are missing.
+- AMD integrated graphics that cannot decode on the GPU are shown in Settings > Video, and the support report lists each AMD device with its decode block status.
+
+### Bug fixes
+
+- AMD integrated graphics: hardware decoding could hang the GPU until the computer was restarted. From 1.09, video is decoded on the CPU on these GPUs, and the GPU still encodes. The affected chips are AMD integrated GPUs whose video engine reports VCN 3.1.x or 4.0.2: Raphael, Dragon Range, Granite Ridge, Rembrandt, Mendocino, Phoenix and Hawk Point (Ryzen 6000 to 9000 series APUs and related chips). The Decode video on GPU setting has no effect on them. A chip whose model cannot be read is also decoded on the CPU. Discrete AMD, NVIDIA and Intel GPUs are not changed, and neither are other AMD integrated GPUs. There is no setting, environment variable or override in 1.09 that turns GPU decoding back on for the affected chips.
+- The GPU output check could fail a grainy but correct file, which then counted toward the GPU failure limit and was converted on the CPU. The check now compares the edges after averaging them, so film grain is not read as damage.
+- The GPU output check compared too little of each picture, so corrupt GPU output could replace the original file. It now compares the whole picture at nine sample points. A file that fails is not replaced.
+- A cover-art-only MP3 in the video queue no longer fails the whole request with HTTP 400. Audio files are listed as skipped with "No video stream", and the other files in the request are queued.
+
+### Known issues
+
+- Clustering is experimental. Its known limits are:
+  - There is no automatic owner failover. If the settings owner is lost, a member must be promoted by hand, and owner-only actions are refused until then.
+  - Promote a member to settings owner only when the old owner is really down (its host has failed or is switched off for good). If the old owner is only cut off from the promoting node, both sides can act as owner until the sides reconnect: each side has at most one owner, and after the reconnect only the new owner remains. The old owner steps down and its changes are merged per setting, last change wins, so its changes can be replaced by later ones.
+  - With two members, the scan role moves only by hand. A third member enables automatic scan takeover.
+  - Restoring an older database into a running cluster is not supported. Remove the node (reset) and join it again instead.
+  - Any member can change node roles and the automation switch on its Nodes tab. Only the scan roles are limited to the settings owner.
+  - A removed node that is offline keeps believing it is a member until it receives the reset order, which can take up to an hour after it comes back. Its backup is in the data folder under cluster/backups/ on that node.
+  - Members that never synced are not dropped automatically. A node that leaves keeps its data.
+  - Only video is sent to the cluster. Audio conversion stays on the node that started it.
+  - Clocks must be within a minute of each other. Requests are refused beyond five minutes.
+  - IPv6 addresses are not supported.
+  - A folder not mounted on a node is not shown on that node.
+  - User accounts, subtitle tracks, track rules and status archives are kept separately on each node.
+  - Settings changed by an owner that was cut off are merged setting by setting after a promotion.
+  - During a network partition each side works from its own view, so the same file can be converted on both sides.
+- AMD integrated graphics (VCN 3.1.x and 4.0.2: Raphael, Dragon Range, Granite Ridge, Rembrandt, Mendocino, Phoenix, Hawk Point): the Linux amdgpu driver can hang the video engine while decoding. Its GPU reset can then fail, the GPU stays unusable until the computer is restarted, and a restart can hang too. Releases up to and including 1.08 decode on the GPU on these chips and have no protection. The decode block stays until the driver is repaired; upstream report drm/amd#6292. Only Raphael was reproduced. The other families share the same video engine. Encoding is not proven safe, and a hang caused by encoding alone has not been ruled out, though no report found points to one. Driver detection and an override are planned for a later release.
+- AV1 and VP9 on a GPU are untested: no hardware with AV1 or VP9 encoders was available. Software AV1 and VP9 were tested on short clips only, and they are much slower than HEVC on real libraries.
+- Plex, Jellyfin and Emby are not tested against real servers in this release.
+- Home Assistant is tested against a local test server only, not a real Home Assistant.
+- The Unraid template, its documentation, and the Unraid paths for skins and components have not been run on an Unraid server.
+- Intel Quick Sync is on by default and has not been tested by the maintainer on Intel hardware. Reports from Intel systems are welcome, working or not: attach the support report and the History details of a failed file.
+
 ## 1.08 - 2026-12-10
 
 ### New features
@@ -108,7 +152,7 @@ Website, downloads and documentation: https://smart-transcode.aarondyck.ca
 - Very peaky material may stop short of the loudness target. Such files are converted and marked "Reached the loudest level the peak limit allows".
 - Loudness normalization on real files: before this fix, the desktop01 outputs landed 3 to 6 LU off the -16 LUFS target and were still reported as successful, and a 5.1 output lost its layout. The fix is verified on generated clips only until the desktop01 rerun on real files.
 - The Leaderboard's rate limit is kept in memory, so a restart of the Leaderboard service resets the per-address and global counts.
-- The fixes for the short-clip GPU check, the peak limit and the audio-only refusal were made after the last desktop01 rerun and have not been run on the AMD test host yet. The Loudness target missed path has not been triggered on real files.
+- The fixes for the short-clip GPU check, the peak limit and the audio-only refusal were verified on desktop01. The Loudness target missed path has not been triggered on real files.
 
 ## 1.07 - 2026-12-09
 

@@ -18,6 +18,9 @@ original.
 
 - **GPU first:** NVIDIA NVENC, Intel Quick Sync / VA-API or AMD VA-API, with CPU (libx265) as a fallback. Several
   files can run at once.
+- **AMD integrated graphics (video engine VCN 3.1.x or 4.0.2, such as Ryzen 7000):** from 1.09 video is decoded on the
+  CPU and the GPU still encodes. Releases up to 1.08 decode on the GPU on these chips, which can hang it until a restart.
+  See the [known issues](https://smart-transcode.aarondyck.ca/docs/troubleshooting/known-issues).
 - **Converts what is worth converting:** resolution-aware bitrate thresholds skip files that are already efficient,
   and HEVC, AV1 and VP9 files are left alone.
 - **Your choice of codec:** HEVC (H.265) by default, or H.264 or AV1.
