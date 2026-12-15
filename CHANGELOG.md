@@ -4,6 +4,53 @@ All notable changes to Smart Transcode, newest first. Entries are a high-level o
 
 Website, downloads and documentation: https://smart-transcode.aarondyck.ca
 
+## 1.10 - 2026-12-15
+
+### New features
+
+- Queue tab: every waiting file has a checkbox. Tick files, then move them to the top, up, down or the end of the queue; pause or resume them; change their quality profile; or remove them from the queue. Select all picks the waiting files shown and never a converting file. The same actions work for video, audio and cluster jobs.
+- Changing the profile of a converting file, or removing one, asks first and then stops the conversion. A changed file starts again from 0% with its new profile. The original file is not changed.
+- Automation setting "After a file is removed from the queue": a removed file is held back (not queued again by automation) until you queue it yourself, or automation may queue it again at its next run.
+- Clustering: cluster jobs take the same queue actions, and cluster order is the same on every node. Each node chooses whether its own queue or the cluster jobs run first. The setting can change only while one of the two queues is empty.
+- Cluster upgrades: `sudo ./install.sh --upgrade --cluster` upgrades a cluster member safely (from the source folder: `sudo bash install_linux_service.sh --upgrade --cluster`). It checks the cluster and shows what the node has in flight. It asks whether to upgrade now (files converting go back to the top of the queue and cluster jobs go back to the cluster), to finish the current files first (the default), or to finish the node's whole queue first. It keeps the node key and the cluster data, saves a copy of the cluster folder, and checks that the node rejoins the cluster on the new release. If the node does not rejoin, it hands the node's cluster work back to the other nodes and prints the rollback command.
+- Cluster upgrade options: `--in-flight=now|current|queue` chooses the mode without a question, and `--in-flight-timeout=MIN` upgrades now when the wait runs out. With `-y` and no `--in-flight`, the mode is `now`. Without a terminal and without `-y`, the installer changes nothing and asks for `--in-flight`.
+- Docker: the same upgrade steps run with `python -m app.cluster.upgrade_cli` in the container. See Upgrading a cluster in the clustering documentation.
+- Damaged source check: a video file with decode errors throughout is found before it is converted, from the interlacing sample that already runs (no extra decode), and again while it converts. The conversion stops early with the status Damaged source. The original file is not changed.
+- Damaged source files (Settings > Video): Stop damaged files (the default) stops such files, Warn only converts them and records what was found in the History details, and Off does no check. Every node of a cluster uses the same setting.
+- Replace with Sonarr or Radarr: in the History details of a Damaged source file that Sonarr or Radarr holds, the file is deleted through the app and a replacement is searched for. The release can be blocklisted too, when the app's history has a matching download. Managers and admins can use it.
+
+### Enhancements
+
+- The profiles section above the queue is gone. Pick a profile with Change profile... for the files you tick; the queue settings stay the default.
+- Every node warns when nodes run different releases, and shows when a node is preparing for an upgrade.
+- A node refuses to join a cluster node that runs a different release.
+- A node on an older release stops taking new cluster jobs while a newer release runs in the cluster.
+- A node that cannot apply changes from another node says so (warning and log) instead of falling behind silently.
+- While the page loads, the summary, folder tree and tabs show a loading state. A slow load says so, and a failed load offers Retry, instead of showing "Select a folder to begin." too early.
+- A page that loads slowly sends a short report to the server, which writes it to diagnostics.log with a snapshot of the machine's load, disk and busiest processes. Stuck-request reports carry the same snapshot.
+- scanner.log is rotated like transcode.log (50 MiB, 3 backups).
+
+### Bug fixes
+
+- Login page: the skin recovery link sits inside the login card and shows only when this browser has a custom skin chosen.
+- Removing a node's convert role while it converted a cluster job left the conversion running while another node started the same file. The conversion is now stopped.
+- After an upgrade, a node kept the change-capture triggers of the old release, so settings and columns that a newer release shares were not sent to the other nodes. The triggers are rebuilt at the first start on the new release, and the node record shows the release the node runs.
+- Submit to Leaderboard: automatic updates work per root folder. With automatic updates on for one root folder, the dialog for another root folder no longer shows the first one's settings: its header, Send now, the automatic updates switch, Remove my entry and Copy code all act on the root folder selected in the Savings Explorer. Each root folder keeps its own automatic update, schedule and last result. An automatic update that was on before the upgrade stays on, with the same schedule and the same previous totals.
+- Clustering: cancelling a cluster job from another node now stops the job on the node that is running it.
+- A file that is requeued after a conversion window closes keeps its place in the queue.
+
+### Known issues
+
+- Clustering is experimental. Every node of a cluster must run the same release. Upgrade the members one at a time and the settings owner last. Do not change settings until every node runs 1.10.
+- Cluster upgrades from 1.09: a 1.09 node has no upgrade mode. While the installer waits for it, the node keeps taking cluster jobs, and a file that starts just before the stop is converted again after the upgrade. Its cluster jobs go to the other nodes within about 2.5 minutes, and no retry is counted.
+- The Cluster Upgrade button is planned for 1.11. Until then, use the installer option or the upgrade commands in the clustering documentation.
+- Clustering: the Damaged source files setting is not sent to other nodes while any node runs 1.09. Once every node runs 1.10, the settings owner's value is sent to all of them.
+- The Queue tab shows at most 5,000 cluster jobs.
+- The damaged source check does not look at audio files or Lidarr libraries yet. Planned for 1.11.
+- Replace with Sonarr or Radarr works one file at a time from the History details. Automatic replace from Automation and bulk replace are planned for 1.11.
+- There is no convert anyway for a Damaged source file. Set Damaged source files to Warn only and use Try Again. A per-file option is planned for 1.11.
+- The blocklist choice is offered only when the app's history has a matching download. The match is best effort.
+
 ## 1.09 - 2026-12-14
 
 ### New features
