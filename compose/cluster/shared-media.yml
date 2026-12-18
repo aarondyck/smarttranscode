@@ -1,0 +1,52 @@
+# Shared media example: the SAME compose file on every node, each mounting one NAS export over NFS at the same path
+# inside the container. Docker mounts the share itself (named volume with the NFS options), so nothing is added to the
+# host's /etc/fstab. CPU node; for a GPU, add that GPU's lines from docker-compose.cluster.<gpu>.yml.
+#
+# On each node: copy this file and .env.example (as .env) into one folder, set the node's own values in .env
+# (WEB_PORT, CONFIG_DIR, ALLOWED_HOSTS, CONTAINER_NAME if needed) and the share (NFS_SERVER, NFS_EXPORT, MEDIA_PATH),
+# which are the same on every node. Then:   docker compose -f shared-media.yml up -d
+#
+# Host needs: NFS client support (Debian/Ubuntu: nfs-common; Fedora/RHEL: nfs-utils), and the NAS must allow this
+# host's IP. The NAS sees the app's file access as PUID:PGID, so set PUID and PGID to the owner of the files on the
+# NAS, with the same numbers on every node.
+#
+# Docker keeps a named volume's options once it is created. After changing NFS_SERVER, NFS_EXPORT or NFS_OPTIONS:
+#   docker compose -f shared-media.yml down && docker volume rm <project>_media && docker compose -f shared-media.yml up -d
+# (<project> is the folder name unless you set one; docker volume ls shows it). Removing the volume never deletes
+# files on the NAS: it only removes Docker's record of the mount.
+services:
+  smart-transcode:              # keep this service name: the cluster upgrade commands use it
+    # CLUSTER: pinned release, the same on every node. Never "latest".
+    image: ${SMART_TRANSCODE_IMAGE:-aarondyck/smart-transcode}:${SMART_TRANSCODE_TAG:?set SMART_TRANSCODE_TAG in .env to the release every node runs, e.g. 1.10}
+    container_name: ${CONTAINER_NAME:-smart-transcode}
+    restart: unless-stopped
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"   # CLUSTER: no automatic updates on a cluster node
+    ports:
+      # CLUSTER: the other nodes reach this node on this host port; its address is http://<this host's IP>:<WEB_PORT>.
+      - "${WEB_PORT:-8080}:8080"
+    environment:
+      PUID: ${PUID:-1000}            # owner of the files on the NAS: the same numbers on every node
+      PGID: ${PGID:-1000}
+      UMASK: ${UMASK:-002}
+      TZ: ${TZ:-Etc/UTC}
+      # CLUSTER: if this node's address uses a host name and any name is listed, that name must be listed.
+      SMART_TRANSCODE_ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      # CLUSTER: switches the cluster feature on. Exactly "1".
+      SMART_TRANSCODE_CLUSTER: "1"
+    volumes:
+      # CLUSTER: this node's own data folder (database, node key, cluster/backups). Local disk, never on the share.
+      - ${CONFIG_DIR:-./config}:/config
+      # CLUSTER: the shared media, at the same path inside the container on every node, so the cluster's root
+      # folders need no per-node mapping.
+      - media:${MEDIA_PATH:-/mnt/media}
+
+volumes:
+  media:
+    driver: local
+    driver_opts:
+      type: nfs
+      # addr: the NAS. Extra options are standard NFS mount options (NFS v4.1 here; hard mounts wait for the NAS
+      # instead of returning errors to a running conversion).
+      o: "addr=${NFS_SERVER:-192.168.1.5},${NFS_OPTIONS:-nfsvers=4.1,rw,hard}"
+      device: ":${NFS_EXPORT:-/export/media}"

@@ -1,0 +1,38 @@
+# Worked example, node A of a two-node cluster (CPU). Copy to node A's host, change the example values marked EXAMPLE,
+# then:   docker compose -f node-a.yml up -d
+# Node B is node-b.yml. Step-by-step (create on A, join from B, verify, leave, upgrade): README.md in this folder.
+#
+# EXAMPLE network:
+#   node A: host 192.168.1.10, DNS name node-a.lan, web port 8080  -> address http://192.168.1.10:8080
+#   node B: host 192.168.1.20, DNS name node-b.lan, web port 8080  -> address http://192.168.1.20:8080
+#   media:  the NAS export nas.lan:/export/media, mounted on node A's host at /mnt/media (fstab or autofs)
+#
+# For a GPU, add that GPU's lines (devices, deploy, NVIDIA or VA-API variables) from docker-compose.cluster.<gpu>.yml.
+# Nodes of one cluster may have different GPU kinds.
+name: smart-transcode-node-a          # compose project name: keeps node A separate from anything else on this host
+services:
+  smart-transcode:                    # keep this service name: the cluster upgrade commands use it
+    # CLUSTER: pinned release; node B must run exactly the same one. Never "latest".
+    image: aarondyck/smart-transcode:1.10
+    container_name: smart-transcode-node-a
+    restart: unless-stopped
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"   # CLUSTER: no automatic updates on a cluster node
+    ports:
+      # CLUSTER: node B reaches node A at http://192.168.1.10:8080 (this host port). Open it in node A's firewall.
+      - "8080:8080"
+    environment:
+      PUID: "1000"                    # EXAMPLE: owner of the media on the NAS (the same numbers on node B)
+      PGID: "1000"
+      UMASK: "002"
+      TZ: Europe/London               # EXAMPLE: log times only; keep the host clock NTP-synced (chrony / timesyncd)
+      # CLUSTER: node A's address list includes the name node-a.lan, so it is listed here. IP addresses always work.
+      SMART_TRANSCODE_ALLOWED_HOSTS: "node-a.lan"
+      # CLUSTER: switches the cluster feature on. Exactly "1".
+      SMART_TRANSCODE_CLUSTER: "1"
+    volumes:
+      # CLUSTER: node A's own data folder: database, logs, settings, and cluster/node.key, cluster/backups.
+      # Node B has its own folder; never copy this one to make node B.
+      - /srv/appdata/smart-transcode-node-a:/config      # EXAMPLE path
+      # CLUSTER: the shared media, at /mnt/media inside the container. Node B uses the same path inside its container.
+      - /mnt/media:/mnt/media                            # EXAMPLE path

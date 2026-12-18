@@ -1,0 +1,65 @@
+# Smart Transcode cluster node: Intel GPU (Quick Sync or VA-API). Choose the Intel profile in Settings > Video.
+# Clustering is EXPERIMENTAL. Back up the config folder of every node before you create, join, leave or remove a node.
+#
+# One file per node, on that node's own host. Setup, join steps and upgrade order: README.md in this folder.
+# Start:  docker compose -f docker-compose.cluster.intel.yml up -d     (settings in .env next to it: copy .env.example)
+# Then open http://<host>:${WEB_PORT:-8080} > Settings > Nodes.
+#
+# The image includes the Intel media driver (iHD) and the oneVPL runtime. The HOST must provide /dev/dri with the
+# render node and a kernel with the i915 or xe driver for the GPU (see ../docker-compose.intel.yml for details).
+# Check from inside the container:  docker compose -f docker-compose.cluster.intel.yml exec smart-transcode vainfo
+#
+# Lines marked CLUSTER differ from the single-node file ../docker-compose.intel.yml; everything else is the same.
+# Each node converts with its own hardware: nodes of one cluster can have different GPU kinds.
+services:
+  smart-transcode:              # keep this service name: the cluster upgrade commands use it (compose exec smart-transcode ...)
+    # CLUSTER: the tag must be pinned to a release number (e.g. 1.10), never "latest". Every node of a cluster must run
+    # the same release, and a node refuses to join a node on another release. Compose stops with an error if it is unset.
+    image: ${SMART_TRANSCODE_IMAGE:-aarondyck/smart-transcode}:${SMART_TRANSCODE_TAG:?set SMART_TRANSCODE_TAG in .env to the release every node runs, e.g. 1.10}
+    container_name: ${CONTAINER_NAME:-smart-transcode}   # CLUSTER: a different name only to run two nodes on one host (tests)
+    restart: unless-stopped
+    # CLUSTER: do not let Watchtower update a cluster node by itself (upgrade one node at a time, settings owner last).
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"
+    ports:
+      # CLUSTER: the other nodes reach this node on this HOST port, through the same web server as the page
+      # (paths /cluster/v1/rpc and /cluster/v1/pair). The address you enter in Settings > Nodes is this host's LAN
+      # address with this port, e.g. http://192.168.1.10:8080, never the container's own 172.x address or port.
+      # Open the port in the host firewall for the other nodes.
+      - "${WEB_PORT:-8080}:8080"
+    environment:
+      PUID: ${PUID:-1000}            # owner of your media files: the app runs as this user and group
+      PGID: ${PGID:-1000}            # (with shared media, the same numbers on every node: see README)
+      UMASK: ${UMASK:-002}           # permissions of new files (002: group can write)
+      TZ: ${TZ:-Etc/UTC}             # log times only; cluster timing uses the host clock, which must be NTP-synced
+      # Host names the web page may be opened at, e.g. "media.lan,*.example.com" (IP addresses and localhost
+      # always work). Empty: any name works. Once any name is listed here or under Settings > Security > Allowed
+      # host names, only those names work (DNS-rebinding protection), with or without a login.
+      # CLUSTER: this check also applies to the other nodes' requests. If this node's address in Settings > Nodes uses
+      # a host name (http://node-a.lan:8080), and any name is listed, that name must be listed here too.
+      SMART_TRANSCODE_ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      # CLUSTER: switches the cluster feature on. The value must be exactly "1" (quoted); anything else leaves it off.
+      # The image already contains the two cluster packages (cryptography, noiseprotocol); nothing else is installed.
+      SMART_TRANSCODE_CLUSTER: "1"
+      # CLUSTER, optional: only when another node's address is https:// with a self-signed certificate. "0" turns off
+      # the certificate check for node addresses. Node traffic is encrypted and authenticated by the app either way.
+      # SMART_TRANSCODE_CLUSTER_TLS_VERIFY: "0"
+      # The render node of the Intel GPU (with several GPUs: ls -l /dev/dri/by-path on the host).
+      SMART_TRANSCODE_VAAPI_DEVICE: ${VAAPI_DEVICE:-/dev/dri/renderD128}
+      # Opt-in: Debian driver packages installed at each start, only from the allowlist (docs: Extra driver packages).
+      # Needs a writable container filesystem and network access at start. Example for Intel:
+      # SMART_TRANSCODE_EXTRA_PACKAGES: intel-media-va-driver-non-free
+    devices:
+      - /dev/dri:/dev/dri            # the container joins the device's group by itself (no group_add needed)
+    volumes:
+      # CLUSTER: the data folder also holds this node's identity and cluster data: cluster/node.key (the node key),
+      # cluster/snapshots and cluster/backups (before-join / before-reset copies of the database). Keep it on a
+      # persistent local disk, one folder per node. Never copy it to make another node (both would have the same key)
+      # and never share one folder between two nodes.
+      - ${CONFIG_DIR:-./config}:/config
+      # Your media. Root folders in the app are paths *inside* the container. Mapping each folder to the same
+      # path as on the host (e.g. /storage/tv:/storage/tv) keeps the paths identical to a Linux install.
+      # CLUSTER: every node must see the same files (an NFS or SMB share mounted on each host, for example). Mounting
+      # them at the same path inside the container on every node is simplest; a different path also works, mapped
+      # per node in Settings > Nodes > Root folders.
+      - ${MEDIA_DIR:-/srv/media}:${MEDIA_DIR:-/srv/media}

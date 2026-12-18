@@ -1,0 +1,40 @@
+# Worked example, node B of a two-node cluster (CPU). Copy to node B's host, change the example values marked EXAMPLE,
+# then:   docker compose -f node-b.yml up -d
+# Node A is node-a.yml. Step-by-step (create on A, join from B, verify, leave, upgrade): README.md in this folder.
+#
+# EXAMPLE network:
+#   node A: host 192.168.1.10, DNS name node-a.lan, web port 8080  -> address http://192.168.1.10:8080
+#   node B: host 192.168.1.20, DNS name node-b.lan, web port 8080  -> address http://192.168.1.20:8080
+#   media:  the NAS export nas.lan:/export/media, mounted on node B's host at /media/nas (a different host path from
+#           node A on purpose: the container path is what counts, and it is /mnt/media on both nodes)
+#
+# For a GPU, add that GPU's lines (devices, deploy, NVIDIA or VA-API variables) from docker-compose.cluster.<gpu>.yml.
+# Nodes of one cluster may have different GPU kinds.
+name: smart-transcode-node-b          # compose project name: keeps node B separate from anything else on this host
+services:
+  smart-transcode:                    # keep this service name: the cluster upgrade commands use it
+    # CLUSTER: pinned release; exactly the same as node A. A join between different releases is refused.
+    image: aarondyck/smart-transcode:1.10
+    container_name: smart-transcode-node-b
+    restart: unless-stopped
+    labels:
+      com.centurylinklabs.watchtower.enable: "false"   # CLUSTER: no automatic updates on a cluster node
+    ports:
+      # CLUSTER: node A reaches node B at http://192.168.1.20:8080 (this host port). Open it in node B's firewall.
+      - "8080:8080"
+    environment:
+      PUID: "1000"                    # EXAMPLE: the same owner numbers as on node A (the files are the same)
+      PGID: "1000"
+      UMASK: "002"
+      TZ: Europe/London               # EXAMPLE: log times only; keep the host clock NTP-synced (chrony / timesyncd)
+      # CLUSTER: node B's address list includes the name node-b.lan, so it is listed here. IP addresses always work.
+      SMART_TRANSCODE_ALLOWED_HOSTS: "node-b.lan"
+      # CLUSTER: switches the cluster feature on. Exactly "1".
+      SMART_TRANSCODE_CLUSTER: "1"
+    volumes:
+      # CLUSTER: node B's own data folder (its own node key and database). Start it empty, or from node B's own
+      # earlier single-node install; never from a copy of node A's folder.
+      - /srv/appdata/smart-transcode-node-b:/config      # EXAMPLE path (a different folder from node A)
+      # CLUSTER: the same NAS share as node A, mounted on this host at /media/nas, appearing at /mnt/media inside the
+      # container exactly as on node A, so the root folders match without any mapping.
+      - /media/nas:/mnt/media                            # EXAMPLE path
