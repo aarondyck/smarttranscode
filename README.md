@@ -82,6 +82,7 @@ anything you cannot replace.
 **Linux service:**
 
 ```bash
+cd ~    # unpack in your home folder or /tmp, not in /opt
 wget https://smart-transcode.aarondyck.ca/downloads/smart-transcode-latest.tar.gz
 tar xzf smart-transcode-latest.tar.gz
 cd smart-transcode
