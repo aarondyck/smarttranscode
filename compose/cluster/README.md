@@ -55,8 +55,8 @@ the lines that differ from the single-node files one folder up (`../docker-compo
   or "Cluster nodes behind a proxy" in `docs/reverse-proxy.md`). Peers do not
   follow redirects: give the final `https://` address, not an `http://` one that redirects. For a self-signed
   certificate, set `SMART_TRANSCODE_CLUSTER_TLS_VERIFY: "0"` on the nodes that call it (commented out in the files).
-- Choose addresses that do not change (a DHCP reservation or a DNS name, and a fixed host port). This release has no
-  field in the web page to change a node's addresses after it has joined; see [Changing an address](#changing-an-address).
+- Choose addresses that do not change (a DHCP reservation or a DNS name, and a fixed host port). To change a node's
+  addresses after it has joined, see [Changing an address](#changing-an-address).
 - `network_mode: host` also works; the port is then always 8080 (`ports:` is ignored).
 
 ### Media paths
@@ -98,7 +98,7 @@ On node A's host, in the folder with `node-a.yml`:
 ```bash
 sudo mkdir -p /srv/appdata/smart-transcode-node-a
 docker compose -f node-a.yml up -d
-docker compose -f node-a.yml logs --tail 20 smart-transcode     # the [entrypoint] line shows 1.10 and the PUID/PGID
+docker compose -f node-a.yml logs --tail 20 smart-transcode     # the [entrypoint] line shows 1.12 and the PUID/PGID
 ```
 
 On node B's host, the same with `node-b.yml` and `/srv/appdata/smart-transcode-node-b`.
@@ -174,8 +174,8 @@ that is not mapped on a node is not shown there, and that node does not scan or 
   Settings owner: a444bf05...
   Cluster packages: importable
   Members:
-    node-b  release 1.10  this node
-    node-a  release 1.10  online (settings owner)
+    node-b  release 1.12  this node
+    node-a  release 1.12  online (settings owner)
   ```
 
   Exit code 0 is a member, 3 not a member, 4 no cluster data yet.
@@ -243,8 +243,10 @@ run `up -d`. If a node does not come back, see "A node that does not come back" 
 
 ## Changing an address
 
-If a node's host IP or host port changes, the other nodes can no longer reach it. This release has no field for it in
-the web page; the node changes its own addresses through the API, as an admin (the `/api/cluster/` routes need the
+If a node's host IP or host port changes, the other nodes can no longer reach it. Open the web page of that node itself
+(at its new address), go to **Settings > Nodes** and choose **Edit name and addresses** on its own row (marked *this
+node*; from 1.11, for users with the Users and security permission). Change the addresses, one per line, and choose
+**Save**. The same change can be made through the API on that node, as an admin (the `/api/cluster/` routes need the
 Users and security permission, which API keys never have). With authentication off, or from a trusted network:
 
 ```bash
@@ -259,7 +261,7 @@ The node sends the change to the others. Keeping a DNS name in every node's addr
 
 The Unraid template does not set clustering. In the container's settings (Advanced View):
 
-- **Repository**: a pinned tag, for example `aarondyck/smart-transcode:1.10`, the same on every node.
+- **Repository**: a pinned tag, for example `aarondyck/smart-transcode:1.12`, the same on every node.
 - **Add another Path, Port, Variable** > Variable: key `SMART_TRANSCODE_CLUSTER`, value `1`.
 - The node's address is the Unraid server's IP and the **Web UI port** (for example `http://192.168.1.30:8080`).
 - The template maps media to `/media` inside the container. Use the same container path on every node, or map the

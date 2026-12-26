@@ -10,11 +10,13 @@
 # Each node converts with its own hardware: nodes of one cluster can have different GPU kinds.
 services:
   smart-transcode:              # keep this service name: the cluster upgrade commands use it (compose exec smart-transcode ...)
-    # CLUSTER: the tag must be pinned to a release number (e.g. 1.10), never "latest". Every node of a cluster must run
+    # CLUSTER: the tag must be pinned to a release number (e.g. 1.12), never "latest". Every node of a cluster must run
     # the same release, and a node refuses to join a node on another release. Compose stops with an error if it is unset.
-    image: ${SMART_TRANSCODE_IMAGE:-aarondyck/smart-transcode}:${SMART_TRANSCODE_TAG:?set SMART_TRANSCODE_TAG in .env to the release every node runs, e.g. 1.10}
+    image: ${SMART_TRANSCODE_IMAGE:-aarondyck/smart-transcode}:${SMART_TRANSCODE_TAG:?set SMART_TRANSCODE_TAG in .env to the release every node runs, e.g. 1.12}
     container_name: ${CONTAINER_NAME:-smart-transcode}   # CLUSTER: a different name only to run two nodes on one host (tests)
     restart: unless-stopped
+    # No `init: true` here: the app is the container's PID 1 and stops cleanly on docker stop; Docker's init
+    # in front of it cannot pass the stop signal on where AppArmor blocks signals (moby/moby#54099).
     # CLUSTER: do not let Watchtower update a cluster node by itself (upgrade one node at a time, settings owner last).
     labels:
       com.centurylinklabs.watchtower.enable: "false"
