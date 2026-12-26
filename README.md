@@ -23,7 +23,9 @@ original.
   See the [known issues](https://smart-transcode.aarondyck.ca/docs/troubleshooting/known-issues).
 - **Converts what is worth converting:** resolution-aware bitrate thresholds skip files that are already efficient,
   and HEVC, AV1 and VP9 files are left alone.
-- **Your choice of codec:** HEVC (H.265) by default, or H.264 or AV1.
+- **Your choice of codec:** HEVC (H.265) by default, or H.264 or VP9; AV1 and H.266 (VVC) are experimental.
+- **Knows your GPU:** a catalogue of Intel, NVIDIA and AMD GPU generations decides what each card is given, and
+  Settings shows the card's status. See [Supported GPUs](https://smart-transcode.aarondyck.ca/docs/supported-gpus).
 - **Built for large libraries:** a folder tree with tick boxes and filters.
 
 ### Audio
@@ -32,7 +34,9 @@ original.
   FLAC and more).
 - Selects tracks by language, track number or name, and saves your settings as presets.
 - Normalizes loudness to a target you choose.
-- Can keep a backup of each original for a number of days (off by default).
+- Can keep a backup of each original for a number of days (off by default), and can export the tracks a conversion
+  removes to their own files first.
+- Music files (FLAC, MP3, M4A, Ogg, Opus) are converted too.
 
 ### Queue, history and automation
 
@@ -42,17 +46,20 @@ original.
   [Leaderboard](https://smart-transcode.aarondyck.ca/leaderboard) if you wish.
 - Automation can watch folders and queue new files using named conversion profiles.
 
-### Sonarr and Radarr (optional)
+### Sonarr, Radarr, Lidarr and media servers (optional)
 
-- Asks them to rescan a file after it is replaced.
+- Asks Sonarr, Radarr or Lidarr to rescan a file after it is replaced, and Plex, Jellyfin or Emby to look at it again.
 - Leaves files alone while they are being downloaded or imported.
 - Filters by library, monitored state and tag, and can limit height to what the quality profile allows.
+- Replaces damaged files through Sonarr, Radarr or Lidarr when you ask it to.
+- Sends notifications to ntfy, Discord, Gotify, Home Assistant or a webhook.
 
 ### Safety and access
 
 - Each result is checked (duration, streams, codecs) before it replaces the original.
 - A result that is larger is thrown away, and a file that changed during conversion is not overwritten.
-- Optional login with multiple users, separate permissions and trusted networks.
+- Video and audio with decode errors throughout are marked Damaged source instead of being converted.
+- Optional login with multiple users, separate permissions and trusted networks, and API keys for scripts.
 
 **Converted video replaces the original and no copy is kept.** Try one file first, and keep your own backup of
 anything you cannot replace.
